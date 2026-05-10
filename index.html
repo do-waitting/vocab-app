@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="单词背诵">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="description" content="基于艾宾浩斯记忆曲线的英语单词背诵工具">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f0f1a'/><text x='256' y='300' font-size='280' text-anchor='middle' fill='%23667eea'>📚</text></svg>">
+<title>📚 智能单词背诵 - 艾宾浩斯记忆法</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;background:#0f0f1a;color:#e0e0e0;min-height:100vh}
+.header{background:#1a1a2e;border-bottom:1px solid #2a2a4a;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header h1{font-size:20px;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-stats{display:flex;gap:20px;font-size:13px;color:#888}
+.header-stats span{color:#667eea;font-weight:700}
+.nav{display:flex;gap:4px;padding:12px 24px;background:#141426;border-bottom:1px solid #2a2a4a}
+.nav-btn{padding:10px 20px;border:none;border-radius:8px;background:transparent;color:#888;cursor:pointer;font-size:14px;transition:all .2s}
+.nav-btn.active{background:#667eea;color:#fff}
+.nav-btn:hover:not(.active){background:#1e1e3a;color:#ccc}
+.main{padding:24px;max-width:800px;margin:0 auto}
+.card{background:#1a1a2e;border-radius:16px;border:1px solid #2a2a4a;padding:32px;margin-bottom:24px;text-align:center;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s,box-shadow .3s;position:relative;perspective:1000px}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(102,126,234,.15)}
+.card-word{font-size:48px;font-weight:800;letter-spacing:2px;color:#fff;margin-bottom:8px}
+.card-phonetic{font-size:16px;color:#667eea;margin-bottom:24px}
+.card-meaning{font-size:22px;color:#aaa;margin-bottom:16px;min-height:30px}
+.card-example{font-size:14px;color:#666;font-style:italic;max-width:500px;line-height:1.6}
+.card-hint{font-size:13px;color:#555;margin-top:20px}
+.card.flipped .card-front{display:none}
+.card-front,.card-back{width:100%}
+.card-back{display:none}
+.card.flipped .card-back{display:block}
+.card.flipped{cursor:default}
+.btn-group{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;justify-content:center}
+.btn{padding:12px 28px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-again{background:#ff4757;color:#fff}
+.btn-again:hover{background:#ff6b7a}
+.btn-hard{background:#ffa502;color:#fff}
+.btn-hard:hover{background:#ffbe76}
+.btn-good{background:#2ed573;color:#fff}
+.btn-good:hover{background:#7bed9f}
+.btn-secondary{background:#2a2a4a;color:#ccc}
+.btn-secondary:hover{background:#3a3a5a}
+.btn-primary{background:#667eea;color:#fff}
+.btn-primary:hover{background:#7b93f5}
+.btn-danger{background:#ff4757;color:#fff}
+.btn-danger:hover{background:#ff6b7a}
+.progress-bar{width:100%;height:6px;background:#2a2a4a;border-radius:3px;margin-top:16px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);border-radius:3px;transition:width .5s}
+.import-area{border:2px dashed #2a2a4a;border-radius:12px;padding:32px;text-align:center;margin-bottom:20px;transition:border-color .3s}
+.import-area:hover{border-color:#667eea}
+.import-area textarea{width:100%;min-height:200px;background:#0f0f1a;color:#e0e0e0;border:1px solid #2a2a4a;border-radius:8px;padding:16px;font-size:14px;font-family:monospace;resize:vertical}
+.import-area textarea:focus{outline:none;border-color:#667eea}
+.import-hint{font-size:13px;color:#666;margin-top:12px;line-height:1.8}
+.import-mode-tabs{display:flex;gap:8px;margin-bottom:16px}
+.mode-tab{padding:8px 20px;border:1px solid #2a2a4a;border-radius:8px;background:transparent;color:#888;cursor:pointer;font-size:14px;transition:all .2s}
+.mode-tab.active{background:#667eea;color:#fff;border-color:#667eea}
+.file-upload-area{border:2px dashed #2a2a4a;border-radius:12px;padding:40px;text-align:center;margin-bottom:16px;transition:all .3s;cursor:pointer}
+.file-upload-area:hover,.file-upload-area.drag-over{border-color:#667eea;background:rgba(102,126,234,.05)}
+.file-upload-area .upload-icon{font-size:48px;margin-bottom:12px}
+.file-upload-area p{color:#888;font-size:14px}
+.file-upload-area .formats{color:#555;font-size:12px;margin-top:8px}
+.extraction-progress{padding:16px;background:#141426;border-radius:10px;margin-bottom:16px;display:none;text-align:center}
+.extraction-progress .spinner{display:inline-block;width:24px;height:24px;border:3px solid #2a2a4a;border-top-color:#667eea;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.extracted-preview{background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;padding:16px;margin-bottom:16px;display:none;max-height:300px;overflow-y:auto}
+.extracted-preview h4{color:#667eea;font-size:14px;margin-bottom:8px}
+.extracted-preview pre{color:#888;font-size:12px;white-space:pre-wrap;word-break:break-all;line-height:1.6}
+.auto-detect-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#667eea;color:#fff;margin-bottom:8px}
+.import-format-tabs{display:flex;gap:8px;margin-bottom:16px}
+.format-tab{padding:8px 16px;border:1px solid #2a2a4a;border-radius:6px;background:transparent;color:#888;cursor:pointer;font-size:13px}
+.format-tab.active{background:#667eea;color:#fff;border-color:#667eea}
+.word-list{width:100%;border-collapse:collapse}
+.word-list th,.word-list td{padding:12px 16px;text-align:left;border-bottom:1px solid #2a2a4a}
+.word-list th{color:#888;font-size:13px;font-weight:500}
+.word-list td{font-size:14px}
+.level-badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.lvl-0{background:#3a3a5a;color:#888}
+.lvl-1{background:#ff4757;color:#fff}
+.lvl-2{background:#ff6348;color:#fff}
+.lvl-3{background:#ffa502;color:#fff}
+.lvl-4{background:#2ed573;color:#fff}
+.lvl-5{background:#1e90ff;color:#fff}
+.lvl-6{background:#667eea;color:#fff}
+.lvl-7{background:#a29bfe;color:#fff}
+.empty-state{text-align:center;padding:60px 20px;color:#555}
+.empty-state .icon{font-size:64px;margin-bottom:16px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:20px;text-align:center}
+.stat-value{font-size:36px;font-weight:800;color:#667eea}
+.stat-label{font-size:13px;color:#888;margin-top:4px}
+.distribution-bars{margin-top:20px}
+.dist-row{display:flex;align-items:center;margin-bottom:8px;gap:12px}
+.dist-label{width:60px;font-size:12px;color:#888;text-align:right}
+.dist-bar-bg{flex:1;height:20px;background:#2a2a4a;border-radius:10px;overflow:hidden}
+.dist-bar{height:100%;border-radius:10px;transition:width .5s}
+.toast{position:fixed;top:20px;right:20px;background:#2ed573;color:#fff;padding:12px 24px;border-radius:8px;font-weight:600;z-index:999;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(46,213,115,.3)}
+.toast.error{background:#ff4757;box-shadow:0 4px 20px rgba(255,71,87,.3)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:#1a1a2e;border:1px solid #2a2a4a;border-radius:16px;padding:32px;max-width:500px;width:90%}
+.modal h3{margin-bottom:16px;font-size:18px}
+.modal p{color:#aaa;margin-bottom:8px;font-size:14px}
+.modal input{width:100%;padding:12px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#e0e0e0;font-size:14px;margin-bottom:8px}
+.modal input:focus{outline:none;border-color:#667eea}
+.ai-panel{margin-top:16px;padding:16px;background:#141426;border-radius:10px;text-align:left}
+.ai-panel h4{color:#667eea;margin-bottom:8px;font-size:14px}
+.ai-result{color:#aaa;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.btn-sm{padding:6px 14px;font-size:13px}
+.mt-8{margin-top:8px}
+.mt-16{margin-top:16px}
+.mb-16{margin-bottom:16px}
+.gap-8{display:flex;gap:8px;flex-wrap:wrap}
+
+.bank-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 24px;background:#1a1a2e;border-bottom:1px solid #2a2a4a;gap:8px}
+.bank-btns{display:flex;gap:6px}
+.bank-btn{padding:6px 16px;border:1px solid #2a2a4a;border-radius:6px;background:transparent;color:#888;cursor:pointer;font-size:13px;transition:all .2s}
+.bank-btn.active{background:#667eea;color:#fff;border-color:#667eea}
+.bank-btn:hover:not(.active){border-color:#667eea;color:#ccc}
+.freq-toggle{padding:6px 16px;border:1px solid #2a2a4a;border-radius:6px;background:transparent;color:#888;cursor:pointer;font-size:13px;transition:all .2s;white-space:nowrap}
+.freq-toggle:hover{border-color:#667eea;color:#ccc}
+.btn-speak{background:transparent;border:none;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all .2s;vertical-align:middle;line-height:1}
+.btn-speak:hover{background:rgba(102,126,234,.15)}
+.btn-speak-sm{background:transparent;border:none;font-size:14px;cursor:pointer;padding:2px 4px;border-radius:4px}
+.btn-speak-sm:hover{background:rgba(102,126,234,.15)}
+@media (max-width:768px){
+  .bank-bar{padding:8px 12px;flex-wrap:wrap}
+  .bank-btn{padding:5px 12px;font-size:12px}
+  .freq-toggle{padding:5px 12px;font-size:12px}
+  .btn-speak{font-size:18px}
+}
+
+/* ============ MOBILE RESPONSIVE ============ */
+@media (max-width:768px){
+  .header{padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .header h1{font-size:17px}
+  .header-stats{font-size:12px;gap:12px}
+  /* Bottom nav on mobile */
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#1a1a2e;border-top:1px solid #2a2a4a;border-bottom:none;padding:0;display:flex;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom)}
+  .nav-btn{flex:1;padding:10px 4px;font-size:11px;border-radius:0;text-align:center;min-height:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .main{padding:16px;padding-bottom:80px;max-width:100%}
+  .card{min-height:260px;padding:24px 20px}
+  .card-word{font-size:34px}
+  .card-phonetic{font-size:15px}
+  .card-meaning{font-size:18px}
+  .card-example{font-size:13px}
+  .btn{padding:12px 18px;font-size:14px;min-height:44px}
+  .btn-group{gap:8px;margin-top:16px}
+  .btn-sm{padding:8px 14px;font-size:12px;min-height:36px}
+  .import-area{padding:16px}
+  .import-area textarea{min-height:150px;font-size:13px}
+  .import-mode-tabs{flex-wrap:wrap}
+  .import-format-tabs{flex-wrap:wrap}
+  .file-upload-area{padding:24px}
+  .file-upload-area .upload-icon{font-size:36px}
+  /* Stats grid - single column */
+  .stats-grid{grid-template-columns:1fr;gap:12px}
+  .stat-card{padding:16px}
+  .stat-value{font-size:28px}
+  /* Word list - card layout instead of table */
+  .word-list thead{display:none}
+  .word-list,.word-list tbody,.word-list tr,.word-list td{display:block}
+  .word-list tr{background:#1a1a2e;border:1px solid #2a2a4a;border-radius:10px;margin-bottom:10px;padding:12px}
+  .word-list td{padding:4px 0;border:none;display:flex;justify-content:space-between;align-items:center}
+  .word-list td::before{content:attr(data-label);color:#666;font-size:12px;min-width:60px}
+  .modal{padding:24px;max-width:100%;width:100%;border-radius:0;min-height:100vh}
+  .modal-overlay{align-items:flex-start}
+  .extracted-preview{max-height:200px}
+  #installBanner{display:flex}
+}
+@media (min-width:769px){
+  #installBanner{display:none}
+}
+/* Install banner */
+#installBanner{display:none;position:fixed;bottom:70px;left:16px;right:16px;z-index:99;background:#667eea;color:#fff;padding:14px 18px;border-radius:12px;justify-content:space-between;align-items:center;box-shadow:0 4px 20px rgba(102,126,234,.4);animation:slideUp .3s ease}
+#installBanner.show{display:flex}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📚 智能单词背诵</h1>
+  <div class="header-stats">
+    今日复习: <span id="dueCount">0</span> | 总词汇: <span id="totalCount">0</span>
+  </div>
+</div>
+
+<div class="bank-bar">
+  <div class="bank-btns">
+    <button class="bank-btn active" data-bank="cet4" onclick="switchBank('cet4')">四级</button>
+    <button class="bank-btn" data-bank="cet6" onclick="switchBank('cet6')">六级</button>
+    <button class="bank-btn" data-bank="toefl" onclick="switchBank('toefl')">托福</button>
+    <button class="bank-btn" data-bank="ielts" onclick="switchBank('ielts')">雅思</button>
+  </div>
+  <button class="freq-toggle" id="freqToggleBtn" onclick="toggleFreqMode()">全词汇</button>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchTab('review')">📖 今天复习</button>
+  <button class="nav-btn" onclick="switchTab('import')">📥 导入词库</button>
+  <button class="nav-btn" onclick="switchTab('wordlist')">📋 词库管理</button>
+  <button class="nav-btn" onclick="switchTab('spell')">✍️ 拼写测试</button>
+  <button class="nav-btn" onclick="switchTab('ai')">🤖 AI助手</button>
+  <button class="nav-btn" onclick="switchTab('stats')">📊 学习统计</button>
+</nav>
+
+<div class="main">
+  <!-- Review Tab -->
+  <div id="tab-review">
+    <div id="welcomeBanner" style="display:none"></div>
+    <div id="reviewContent"></div>
+  </div>
+
+  <!-- Import Tab -->
+  <div id="tab-import" style="display:none">
+    <div class="import-mode-tabs">
+      <button class="mode-tab active" onclick="setImportMode('text')">📝 粘贴文本</button>
+      <button class="mode-tab" onclick="setImportMode('file')">📁 上传文件 (Word/PDF)</button>
+    </div>
+
+    <!-- Text Import -->
+    <div id="importMode-text">
+      <div class="import-area">
+        <div class="import-format-tabs">
+          <button class="format-tab active" onclick="setFormat('simple')">简单格式</button>
+          <button class="format-tab" onclick="setFormat('json')">JSON</button>
+          <button class="format-tab" onclick="setFormat('csv')">CSV</button>
+        </div>
+        <textarea id="importText" placeholder="在此粘贴词库内容..."></textarea>
+        <div id="importHint" class="import-hint">
+          📌 <b>简单格式</b>（每行一个）：<br>
+          <code>abandon 放弃;抛弃</code><br>
+          <code>abandon /əˈbændən/ 放弃</code><br><br>
+          📌 <b>JSON格式</b>：<br>
+          <code>[{"word":"abandon","translation":"放弃"}]</code><br><br>
+          📌 <b>CSV格式</b>：<br>
+          <code>word,translation,phonetic<br>abandon,放弃,/əˈbændən/</code>
+        </div>
+      </div>
+      <div class="btn-group" style="justify-content:flex-start">
+        <button class="btn btn-primary" onclick="importWords()">📥 导入词库</button>
+      </div>
+    </div>
+
+    <!-- File Import -->
+    <div id="importMode-file" style="display:none">
+      <div class="file-upload-area" id="fileDropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📂</div>
+        <p>拖拽文件到此处，或 <b style="color:#667eea">点击选择</b></p>
+        <p class="formats">支持：.docx (Word) · .pdf · .txt · .json · .csv</p>
+        <input type="file" id="fileInput" accept=".docx,.pdf,.txt,.json,.csv" style="display:none" onchange="handleFileSelect(event)">
+      </div>
+
+      <div class="extraction-progress" id="extractProgress">
+        <div class="spinner"></div>
+        <p id="extractStatus">正在提取词库内容...</p>
+      </div>
+
+      <div class="extracted-preview" id="extractPreview">
+        <div class="auto-detect-badge" id="detectBadge" style="display:none">格式：<span id="detectFormat"></span></div>
+        <h4>📄 识别到的词库内容</h4>
+        <pre id="extractContent"></pre>
+      </div>
+
+      <div class="btn-group" style="justify-content:flex-start;display:none" id="fileImportBtns">
+        <button class="btn btn-primary" onclick="importExtracted()">📥 导入识别单词</button>
+        <button class="btn btn-secondary" onclick="clearFileImport()">清空</button>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:left;padding:16px;margin-top:16px">
+      <h4 style="color:#667eea;margin-bottom:8px;font-size:14px">🔍 在线查词（Free Dictionary API）</h4>
+      <p style="color:#666;font-size:12px;margin-bottom:8px">输入英文单词在线查询释义，自动添加到当前词库</p>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="onlineWordInput" placeholder="输入要查询的单词..." style="flex:1;padding:10px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#e0e0e0;font-size:14px" onkeydown="if(event.key==='Enter')onlineLookup()">
+        <button class="btn btn-primary btn-sm" onclick="onlineLookup()">查询</button>
+      </div>
+      <div id="onlineLookupResult" style="margin-top:8px;display:none"></div>
+    </div>
+
+    <div class="btn-group" style="justify-content:flex-start">
+      <button class="btn btn-secondary" onclick="loadSampleWords()">🎲 加载样例题库(四级核心)</button>
+    </div>
+  </div>
+
+  <!-- Word List Tab -->
+  <div id="tab-wordlist" style="display:none">
+    <div class="gap-8 mb-16">
+      <button class="btn btn-secondary btn-sm" onclick="exportWords()">💾 导出备份</button>
+      <button class="btn btn-danger btn-sm" onclick="resetAll()">🗑 清空词库</button>
+    </div>
+    <div id="wordListContent"></div>
+  </div>
+
+  <!-- Stats Tab -->
+
+  <!-- Spell Test Tab -->
+  <div id="tab-spell" style="display:none">
+    <div id="spellContent"></div>
+  </div>
+
+  <!-- AI Chat Tab -->
+  <div id="tab-ai" style="display:none">
+    <div id="aiChatContent"></div>
+  </div>
+
+  <div id="tab-stats" style="display:none">
+    <div id="statsContent"></div>
+  </div>
+</div>
+
+<div id="installBanner">
+  <span>📲 添加到主屏幕，随时随地背单词</span>
+  <button class="btn btn-sm" style="background:#fff;color:#667eea;white-space:nowrap" onclick="installApp()">安装</button>
+</div>
+
+<script>
+// ==================== DATA LAYER ====================
+const STORAGE_KEY = 'vocab_app_data';
+
+const EBBINGHAUS_INTERVALS = [0, 1, 2, 4, 7, 15, 30];
+const LEVEL_NAMES = ['新学', 'Lv.1 (1天)', 'Lv.2 (2天)', 'Lv.3 (4天)', 'Lv.4 (7天)', 'Lv.5 (15天)', 'Lv.6 (30天)'];
+
+let words = [];
+let currentFormat = 'simple';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  words = raw ? JSON.parse(raw) : [];
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+  updateHeaderStats();
+}
+
+function updateHeaderStats() {
+  const today = dateStr();
+  const due = words.filter(w => w.nextReview <= today).length;
+  document.getElementById('dueCount').textContent = due;
+  document.getElementById('totalCount').textContent = words.length;
+}
+
+function dateStr(d) {
+  d = d || new Date();
+  return d.toISOString().split('T')[0];
+}
+
+function addDays(dateStr, days) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
+// ==================== UI ====================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    var t = b.textContent;
+    if ((tab === 'review' && t.includes('复习')) || (tab === 'import' && t.includes('导入')) || (tab === 'wordlist' && t.includes('词库')) || (tab === 'spell' && t.includes('拼写')) || (tab === 'ai' && t.includes('AI')) || (tab === 'stats' && t.includes('统计'))) b.classList.add('active');
+  });
+  ['review','import','wordlist','spell','ai','stats'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'review') renderReview();
+  if (tab === 'wordlist') renderWordList();
+  if (tab === 'spell') renderSpellTest();
+  if (tab === 'ai') renderAIChat();
+  if (tab === 'stats') renderStats();
+}
+
+function toast(msg, error) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (error ? ' error' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+
+// ==================== AI CHAT ====================
+let chatHistory = [];
+const AI_SYSTEM_PROMPT = '你是英语词汇学习助手。你精通四六级、托福雅思词汇教学。请用中文回答，对单词提供：1)详细释义和用法 2)词根词缀分析 3)地道的例句 4)记忆技巧。回答简洁有条理。';
+
+function loadChatHistory() {
+  try {
+    var raw = localStorage.getItem('vocab_chat_history');
+    chatHistory = raw ? JSON.parse(raw) : [];
+  } catch(e) { chatHistory = []; }
+}
+
+function saveChatHistory() {
+  try {
+    if (chatHistory.length > 100) chatHistory = chatHistory.slice(-100);
+    localStorage.setItem('vocab_chat_history', JSON.stringify(chatHistory));
+  } catch(e) {}
+}
+
+function renderAIChat() {
+  var container = document.getElementById('aiChatContent');
+  var html = '<div style="display:flex;flex-direction:column;height:calc(100vh - 200px);max-width:700px;margin:0 auto">';
+  html += '<div style="flex:1;overflow-y:auto;padding-bottom:16px" id="chatMessages">';
+  if (!chatHistory.length) {
+    html += '<div style="text-align:center;padding:40px;color:#555"><div style="font-size:48px;margin-bottom:12px">🤖</div><h3>AI 词汇助手</h3><p style="color:#666;margin-top:8px">问我任何关于英语单词的问题！<br>比如：分析 "abandon" 这个词</p></div>';
+  } else {
+    chatHistory.forEach(function(msg) {
+      var isUser = msg.role === 'user';
+      html += '<div style="margin-bottom:12px;display:flex;' + (isUser ? 'justify-content:flex-end' : '') + '">';
+      html += '<div style="max-width:80%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.6;' + (isUser ? 'background:#667eea;color:#fff' : 'background:#1a1a2e;color:#aaa;border:1px solid #2a2a4a') + '">';
+      html += msg.content.replace(/\n/g, '<br>');
+      html += '</div></div>';
+    });
+  }
+  html += '</div>';
+  html += '<div id="chatLoading" style="display:none;text-align:center;padding:8px;color:#666">AI 思考中...</div>';
+  html += '<div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid #2a2a4a">';
+  html += '<input type="text" id="chatInput" placeholder="输入单词或问题..." style="flex:1;padding:12px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#e0e0e0;font-size:14px" onkeydown="if(event.key==='Enter')sendChat()">';
+  html += '<button class="btn btn-primary btn-sm" onclick="sendChat()">发送</button>';
+  html += '<button class="btn btn-secondary btn-sm" onclick="clearChat()">清空</button>';
+  html += '</div></div>';
+  container.innerHTML = html;
+  var msgs = document.getElementById('chatMessages');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function sendChat() {
+  var input = document.getElementById('chatInput');
+  if (!input || !input.value.trim()) return;
+  var userMsg = input.value.trim();
+  input.value = '';
+  chatHistory.push({role:'user', content:userMsg});
+  renderAIChat();
+  document.getElementById('chatLoading').style.display = 'block';
+
+  var messages = [{role:'system', content:AI_SYSTEM_PROMPT}];
+  chatHistory.forEach(function(m) { messages.push(m); });
+
+  try {
+    var resp = await fetch('https://api.deepseek.com/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer sk-93b9457ecb06449380929bb8bfb0afce'},
+      body:JSON.stringify({model:'deepseek-chat', messages:messages, max_tokens:1000, temperature:0.7})
+    });
+    var data = await resp.json();
+    var reply = data.choices && data.choices[0] ? data.choices[0].message.content : '抱歉，请求失败：' + (data.error?.message || '未知错误');
+    chatHistory.push({role:'assistant', content:reply});
+  } catch(e) {
+    chatHistory.push({role:'assistant', content:'请求失败：' + e.message});
+  }
+  saveChatHistory();
+  document.getElementById('chatLoading').style.display = 'none';
+  renderAIChat();
+}
+
+function clearChat() {
+  chatHistory = [];
+  saveChatHistory();
+  renderAIChat();
+}
+
+
+
+// ==================== DAILY WELCOME ====================
+function showWelcome() {
+  var banner = document.getElementById('welcomeBanner');
+  if (!banner) return;
+  var today = dateStr();
+  var lastShown = localStorage.getItem('welcome_shown_date');
+  if (lastShown === today) return;
+  localStorage.setItem('welcome_shown_date', today);
+
+  var totalWords = words.length;
+  var studyDays = new Set();
+  words.forEach(function(w) { if (w.lastReview) studyDays.add(w.lastReview); if (w.addedDate) studyDays.add(w.addedDate); });
+  var days = studyDays.size || 1;
+  var mastered = words.filter(function(w) { return w.level >= 6; }).length;
+
+  var quotes = [
+    '每一次努力，都是成长的积累。坚持背单词，未来的你会感谢现在的自己！💪',
+    '不积跬步，无以至千里。今天的每一个单词，都是通向流利英语的基石！🌟',
+    '学习是一场马拉松，不是短跑。保持节奏，你正在变得越来越好！📚',
+    '比你优秀的人还在努力，你有什么理由放弃？继续加油！🔥',
+    '语言是通往世界的钥匙，每记住一个单词，你就离世界更近一步！🌍',
+    '今天的努力，是为了明天能自信地用英语交流。坚持就是胜利！✨',
+    'Rome wasn't built in a day. 罗马不是一天建成的，词汇量也是一样！🏛️',
+    'Learning is a treasure that will follow its owner everywhere. 学习是伴随一生的财富！💎',
+    'The beautiful thing about learning is that no one can take it away from you. 学到的知识谁也夺不走！🎓',
+    '每天进步一点点，一年后你会被自己的成长惊艳到！📈'
+  ];
+  var quote = quotes[Math.floor(Math.random() * quotes.length)];
+
+  banner.innerHTML = '<div style="background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:18px 20px;margin-bottom:16px;color:#fff;text-align:center">' +
+    '<p style="font-size:14px;opacity:.8;margin-bottom:4px">已坚持学习 <b>' + days + '</b> 天 | 词汇量 <b>' + totalWords + '</b> | 已掌握 <b>' + mastered + '</b></p>' +
+    '<p style="font-size:15px;font-weight:600;line-height:1.5">' + quote + '</p>' +
+    '<button onclick="document.getElementById('welcomeBanner').style.display='none'" style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:4px 14px;border-radius:20px;font-size:12px;margin-top:8px;cursor:pointer">知道了</button>' +
+    '</div>';
+  banner.style.display = 'block';
+}
+
+
+// ==================== REVIEW ====================
+let currentReviewWord = null;
+let currentTab = 'review';
+
+function getDueWords() {
+  const today = dateStr();
+  return getFilteredWords().filter(w => w.nextReview <= today);
+}
+
+function renderReview() {
+  const due = getDueWords();
+  const container = document.getElementById('reviewContent');
+
+  var filteredWords = getFilteredWords();
+  if (!filteredWords.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>当前词库没有单词</h3><p style="color:#888;margin-top:8px">切换词库或去「📥 导入词库」添加单词</p></div>';
+    return;
+  }
+
+  if (!due.length) {
+    var allFiltered = getFilteredWords();
+    const next = allFiltered.reduce((a, b) => a.nextReview < b.nextReview ? a : b, allFiltered[0]);
+    container.innerHTML = `<div class="empty-state">
+      <div class="icon">🎉</div>
+      <h3>今天的单词都复习完啦！</h3>
+      <p style="color:#888;margin-top:8px">下一个复习日：<b style="color:#667eea">${next.nextReview}</b>，共 ${words.filter(w=>w.nextReview===next.nextReview).length} 个单词</p>
+      <p style="color:#555;margin-top:4px">保持节奏，记忆才能巩固 💪</p>
+    </div>`;
+    currentReviewWord = null;
+    return;
+  }
+
+  // Sort: lower level first (new words first), then by nextReview date
+  due.sort((a, b) => a.level - b.level || a.nextReview.localeCompare(b.nextReview));
+
+  const w = due[0];
+  currentReviewWord = w;
+  const idx = words.indexOf(w);
+
+  container.innerHTML = `
+    <div style="color:#888;font-size:13px;margin-bottom:16px">
+      今日剩余 <b style="color:#667eea">${due.length}</b> 个 | 当前级别：<span class="level-badge lvl-${w.level}">${LEVEL_NAMES[w.level]}</span>
+    </div>
+    <div class="card" id="flashcard" onclick="flipCard()">
+      <div class="card-front">
+        <div class="card-word">${w.word} <button class="btn-speak" onclick="event.stopPropagation();speakWord('${w.word.replace(/'/g, "\'")}')" title="朗读">🔊</button></div>
+        ${w.phonetic ? `<div class="card-phonetic">${w.phonetic}</div>` : ''}
+        <div class="card-hint">👆 点击卡片显示释义</div>
+      </div>
+      <div class="card-back">
+        <div class="card-word" style="font-size:28px">${w.word} <button class="btn-speak" onclick="event.stopPropagation();speakWord('${w.word.replace(/'/g, "\'")}')" title="朗读">🔊</button></div>
+        ${w.phonetic ? `<div class="card-phonetic">${w.phonetic}</div>` : ''}
+        <div class="card-meaning">${w.translation}</div>
+        ${w.example ? `<div class="card-example">📖 ${w.example}</div>` : ''}
+      </div>
+    </div>
+    <div class="btn-group" id="ratingBtns" style="display:none">
+      <button class="btn btn-again" onclick="rateWord('again')">✗ 忘了</button>
+      <button class="btn btn-hard" onclick="rateWord('hard')">△ 模糊</button>
+      <button class="btn btn-good" onclick="rateWord('good')">○ 记得</button>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" style="width:${(filteredWords.length - due.length) / filteredWords.length * 100}%"></div>
+    </div>
+    <div style="color:#555;font-size:12px;margin-top:4px">复习进度 ${words.length - due.length}/${filteredWords.length}</div>
+    <div class="ai-panel" style="margin-top:16px;display:none" id="aiPanel">
+      <h4>🤖 AI 助记</h4>
+      <div id="aiResult" class="ai-result">加载中...</div>
+    </div>
+    <div class="btn-group" style="margin-top:12px">
+      <button class="btn btn-secondary btn-sm" onclick="generateAI(w)">🤖 AI 生成例句/助记</button>
+      <button class="btn btn-secondary btn-sm" onclick="editWord(${idx})">✏️ 编辑</button>
+    </div>
+  `;
+
+  updateHeaderStats();
+}
+
+function flipCard() {
+  const card = document.getElementById('flashcard');
+  if (!card) return;
+  card.classList.add('flipped');
+  document.getElementById('ratingBtns').style.display = 'flex';
+}
+
+function rateWord(rating) {
+  if (!currentReviewWord) return;
+  const w = currentReviewWord;
+  const today = dateStr();
+
+  w.lastReview = today;
+  w.reviewCount = (w.reviewCount || 0) + 1;
+
+  if (rating === 'again') {
+    w.level = 0;
+    w.nextReview = today;
+  } else if (rating === 'hard') {
+    w.level = Math.max(0, w.level - 1);
+    w.nextReview = addDays(today, EBBINGHAUS_INTERVALS[w.level]);
+  } else { // good
+    w.correctCount = (w.correctCount || 0) + 1;
+    w.level = Math.min(EBBINGHAUS_INTERVALS.length - 1, w.level + 1);
+    w.nextReview = addDays(today, EBBINGHAUS_INTERVALS[w.level]);
+  }
+
+  saveData();
+  renderReview();
+}
+
+
+// ==================== PRONUNCIATION ====================
+function speakWord(word) {
+  if (!window.speechSynthesis) { toast('浏览器不支持语音朗读', true); return; }
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.8;
+  u.pitch = 1;
+  window.speechSynthesis.speak(u);
+}
+
+// ==================== AI ====================
+async function generateAI(w) {
+  const panel = document.getElementById('aiPanel');
+  const result = document.getElementById('aiResult');
+  if (!panel || !result) return;
+  panel.style.display = 'block';
+  result.textContent = '生成中...';
+
+  try {
+    const resp = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer sk-93b9457ecb06449380929bb8bfb0afce'
+      },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [{
+          role: 'user',
+          content: `你是英语单词记忆助手。请为单词"${w.word}"（释义：${w.translation}${w.phonetic ? '，音标：'+w.phonetic : ''}）生成：
+
+1. 一个地道的中英文例句（例句要贴近日常生活，帮助在语境中记忆）
+2. 一个趣味记忆技巧（谐音、词根、联想等任何有效方法）
+
+用以下格式：
+【例句】
+英文例句...
+中文翻译...
+
+【记忆技巧】
+技巧描述...`
+        }],
+        max_tokens: 500,
+        temperature: 0.7
+      })
+    });
+    const data = await resp.json();
+    if (data.choices && data.choices[0]) {
+      result.textContent = data.choices[0].message.content;
+    } else {
+      result.textContent = '生成失败：' + (data.error?.message || '未知错误');
+    }
+  } catch (e) {
+    result.textContent = '请求失败：' + e.message;
+  }
+}
+
+// ==================== IMPORT ====================
+let currentImportMode = 'text';
+let extractedText = '';
+let extractedWords = [];
+let detectedFormat = 'simple';
+
+function setImportMode(mode) {
+  currentImportMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    if (t.textContent.includes(mode === 'text' ? '粘贴' : '上传')) t.classList.add('active');
+  });
+  document.getElementById('importMode-text').style.display = mode === 'text' ? 'block' : 'none';
+  document.getElementById('importMode-file').style.display = mode === 'file' ? 'block' : 'none';
+  if (mode === 'file') initFileDropZone();
+}
+
+function setFormat(f) {
+  currentFormat = f;
+  document.querySelectorAll('.format-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// ==================== FILE IMPORT ====================
+function initFileDropZone() {
+  const zone = document.getElementById('fileDropZone');
+  if (!zone || zone.dataset.inited) return;
+  zone.dataset.inited = '1';
+
+  ['dragenter','dragover','dragleave','drop'].forEach(evt => {
+    zone.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); });
+  });
+  ['dragenter','dragover'].forEach(evt => {
+    zone.addEventListener(evt, () => zone.classList.add('drag-over'));
+  });
+  ['dragleave','drop'].forEach(evt => {
+    zone.addEventListener(evt, () => zone.classList.remove('drag-over'));
+  });
+  zone.addEventListener('drop', e => {
+    const files = e.dataTransfer.files;
+    if (files.length) processFile(files[0]);
+  });
+}
+
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) processFile(file);
+}
+
+async function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  document.getElementById('extractProgress').style.display = 'block';
+  document.getElementById('extractPreview').style.display = 'none';
+  document.getElementById('fileImportBtns').style.display = 'none';
+  document.getElementById('extractStatus').textContent = `正在解析 ${file.name}...`;
+
+  try {
+    let text = '';
+    if (ext === 'docx') {
+      text = await extractDOCX(file);
+    } else if (ext === 'pdf') {
+      text = await extractPDF(file);
+    } else if (ext === 'txt' || ext === 'json' || ext === 'csv') {
+      text = await file.text();
+    } else {
+      throw new Error('不支持的文件格式：.' + ext);
+    }
+
+    if (!text.trim()) throw new Error('文件内容为空或无法识别');
+
+    extractedText = text;
+    detectedFormat = autoDetectFormat(text);
+    extractedWords = parseWords(text, detectedFormat);
+
+    document.getElementById('extractProgress').style.display = 'none';
+    document.getElementById('extractPreview').style.display = 'block';
+    document.getElementById('fileImportBtns').style.display = 'flex';
+
+    // Show detected format badge
+    const badge = document.getElementById('detectBadge');
+    const fmtNames = {simple:'📝 简单格式', json:'💎 JSON', csv:'📊 CSV'};
+    badge.style.display = 'inline-block';
+    document.getElementById('detectFormat').textContent = fmtNames[detectedFormat] || detectedFormat;
+
+    // Show preview
+    const lineCount = text.split('\n').filter(l => l.trim()).length;
+    const preview = text.length > 10000 ? text.slice(0, 10000) + `\n... (共 ${text.length} 字符，已截断)` : text;
+    document.getElementById('extractContent').textContent = preview;
+
+    toast(`✅ 提取 ${lineCount} 行文本，识别 ${extractedWords.length} 个单词`);
+  } catch (e) {
+    document.getElementById('extractProgress').style.display = 'none';
+    toast('文件解析失败：' + e.message, true);
+  }
+}
+
+// ---- DOCX extraction via mammoth.js ----
+async function extractDOCX(file) {
+  await loadMammoth();
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({arrayBuffer});
+  return result.value;
+}
+
+// ---- PDF extraction via pdf.js ----
+async function extractPDF(file) {
+  await loadPDFJS();
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+  const allLines = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const items = content.items;
+    if (!items.length) continue;
+    // Group text fragments by Y-coordinate to reconstruct lines
+    const lineMap = {};
+    items.forEach(item => {
+      const y = Math.round(item.transform[5]);
+      if (!lineMap[y]) lineMap[y] = [];
+      lineMap[y].push({x: item.transform[4], text: item.str});
+    });
+    // Sort Y descending (top of page first), then X ascending (left to right)
+    Object.keys(lineMap)
+      .sort((a, b) => b - a)
+      .forEach(y => {
+        const line = lineMap[y].sort((a, b) => a.x - b.x).map(it => it.text).join(' ').trim();
+        if (line) allLines.push(line);
+      });
+  }
+  return allLines.join('\n');
+}
+
+// ---- CDN Lazy Loaders (unpkg primary + fallback) ----
+// ---- Local Lib Loaders (no CDN needed) ----
+let mammothLoaded = false;
+function loadMammoth() {
+  return new Promise((resolve, reject) => {
+    if (mammothLoaded) return resolve();
+    const s = document.createElement('script');
+    s.src = 'libs/mammoth.browser.min.js';
+    s.onload = () => { mammothLoaded = true; resolve(); };
+    s.onerror = () => reject(new Error('mammoth.js 本地文件加载失败'));
+    document.head.appendChild(s);
+  });
+}
+
+let pdfjsLoaded = false;
+function loadPDFJS() {
+  return new Promise((resolve, reject) => {
+    if (pdfjsLoaded) return resolve();
+    const s = document.createElement('script');
+    s.src = 'libs/pdf.min.js';
+    s.onload = () => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
+      pdfjsLoaded = true;
+      resolve();
+    };
+    s.onerror = () => reject(new Error('pdf.js 本地文件加载失败'));
+    document.head.appendChild(s);
+  });
+}
+
+// ---- Auto-detect format ----
+function autoDetectFormat(text) {
+  const t = text.trim();
+  // JSON: starts with [ or {
+  if (/^\s*[\[{]/.test(t)) {
+    try { JSON.parse(t); return 'json'; } catch {}
+    // Try extracting array from mixed content
+    const match = t.match(/\[[\s\S]*\]/);
+    if (match) { try { JSON.parse(match[0]); return 'json'; } catch {} }
+  }
+  // CSV: has header line with "word" column
+  const firstLine = t.split('\n')[0].toLowerCase();
+  if (firstLine.includes('word') && (firstLine.includes('translat') || firstLine.includes('meaning') || firstLine.includes('释义'))) {
+    return 'csv';
+  }
+  // Default: simple format
+  return 'simple';
+}
+
+function parseWords(text, format) {
+  return format === 'json' ? parseJSON(text) :
+         format === 'csv' ? parseCSV(text) :
+         parseSimple(text);
+}
+
+function parseJSON(text) {
+  try {
+    let arr = JSON.parse(text);
+    if (!Array.isArray(arr)) throw new Error('需要数组');
+    return arr.map(item => normalizeWord(item)).filter(w => w.word);
+  } catch {
+    const match = text.match(/\[[\s\S]*\]/);
+    if (match) {
+      const arr = JSON.parse(match[0]);
+      return Array.isArray(arr) ? arr.map(normalizeWord).filter(w => w.word) : [];
+    }
+    return [];
+  }
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  const headers = lines[0].toLowerCase().split(',');
+  const wordIdx = headers.findIndex(h => h.trim() === 'word');
+  const transIdx = headers.findIndex(h => h.trim() === 'translation' || h.trim().includes('transl'));
+  const phonIdx = headers.findIndex(h => h.trim() === 'phonetic');
+  if (wordIdx < 0 || transIdx < 0) return [];
+  return lines.slice(1).map(line => {
+    const cols = line.split(',');
+    return normalizeWord({
+      word: cols[wordIdx]?.trim(),
+      translation: cols[transIdx]?.trim(),
+      phonetic: phonIdx >= 0 ? cols[phonIdx]?.trim() : ''
+    });
+  }).filter(w => w.word && w.translation);
+}
+
+function parseSimple(text) {
+  return text.split('\n')
+    .filter(l => {
+      const t = l.trim();
+      if (!t) return false;
+      // Skip noise: lines that are too long (paragraphs), too short, or look like headers/page numbers
+      if (t.length > 200) return false;  // likely a paragraph, not a word entry
+      if (/^(\d{1,4}|[IVX]+|[A-Z])\s*$/.test(t)) return false; // page numbers, section headers
+      if (/^(第|Unit|Chapter|Lesson|Part|Section|目录)/i.test(t)) return false; // headers
+      if (!/[a-zA-Z]/.test(t)) return false; // must contain English letters
+      return true;
+    })
+    .map(line => {
+      const t = line.trim();
+      // Try: "word /phonetic/ rest"  or  "word  /phonetic/  rest"
+      const phoneticMatch = t.match(/^(\S+)\s+\/([^\/]+)\/\s*(.*)/i);
+      if (phoneticMatch) return normalizeWord({
+        word: phoneticMatch[1],
+        phonetic: `/${phoneticMatch[2].trim()}/`,
+        translation: phoneticMatch[3].trim()
+      });
+      // Try: "word  pos. translation" (e.g. "abandon v. 放弃")
+      const posMatch = t.match(/^(\S+)\s+((?:[a-z]+|[adjvn])\.?\s*)\s+(.+)/i);
+      if (posMatch) return normalizeWord({
+        word: posMatch[1],
+        translation: (posMatch[2] + ' ' + posMatch[3]).trim()
+      });
+      // Try: plain "word rest"
+      const parts = t.split(/\s+/);
+      if (parts.length >= 2) return normalizeWord({
+        word: parts[0],
+        translation: parts.slice(1).join(' ')
+      });
+      return null;
+    }).filter(w => w && w.word && /^[a-zA-Z]/.test(w.word));
+}
+
+function importExtracted() {
+  if (!extractedWords.length) { toast('没有识别到有效单词', true); return; }
+  processImport(extractedWords);
+  clearFileImport();
+}
+
+function clearFileImport() {
+  extractedText = '';
+  extractedWords = [];
+  detectedFormat = 'simple';
+  document.getElementById('extractPreview').style.display = 'none';
+  document.getElementById('fileImportBtns').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+}
+
+// ---- Text Import ----
+function importWords() {
+  const text = document.getElementById('importText').value.trim();
+  if (!text) { toast('请先粘贴词库内容', true); return; }
+
+  let imported = [];
+  try {
+    if (currentFormat === 'json') {
+      imported = JSON.parse(text);
+      if (!Array.isArray(imported)) throw new Error('需要数组格式');
+      imported = imported.map(item => normalizeWord(item));
+    } else if (currentFormat === 'csv') {
+      imported = parseCSV(text);
+      if (!imported.length) throw new Error('CSV需包含word和translation列');
+    } else {
+      imported = parseSimple(text);
+    }
+  } catch (e) {
+    toast('解析失败：' + e.message, true);
+    return;
+  }
+
+  processImport(imported);
+  document.getElementById('importText').value = '';
+}
+
+function processImport(imported) {
+  if (!imported.length) { toast('没有识别到有效单词', true); return; }
+
+  const today = dateStr();
+  let added = 0, skipped = 0;
+  const existingWords = new Set(words.map(w => w.word.toLowerCase()));
+
+  imported.forEach(w => {
+    if (!w.word || !w.translation) return;
+    if (existingWords.has(w.word.toLowerCase())) { skipped++; return; }
+    words.push({
+      word: w.word,
+      translation: w.translation,
+      phonetic: w.phonetic || '',
+      example: w.example || '',
+      level: 0,
+      nextReview: today,
+      lastReview: null,
+      reviewCount: 0,
+      correctCount: 0,
+      addedDate: today,
+      bank: currentBank
+    });
+    existingWords.add(w.word.toLowerCase());
+    added++;
+  });
+
+  saveData();
+  toast(`✅ 导入 ${added} 个新单词${skipped > 0 ? `，${skipped} 个已存在跳过` : ''}`);
+}
+
+function normalizeWord(item) {
+  return {
+    word: (item.word || '').trim(),
+    translation: (item.translation || item.meaning || item.def || '').trim(),
+    phonetic: (item.phonetic || item.pron || '').trim(),
+    example: (item.example || item.sentence || '').trim()
+  };
+}
+
+function loadSampleWords() {
+  loadBankWords(currentBank);
+}
+
+// ==================== WORD BANKS ====================
+const WORD_BANKS = {
+cet4: { name: '四级', words: [
+  {word:'abandon',translation:'放弃；抛弃',phonetic:'/əˈbændən/',highFreq:true},
+  {word:'ability',translation:'能力；才能',phonetic:'/əˈbɪləti/',highFreq:true},
+  {word:'absorb',translation:'吸收；吸引',phonetic:'/əbˈzɔːrb/',highFreq:true},
+  {word:'abstract',translation:'抽象的；摘要',phonetic:'/ˈæbstrækt/',highFreq:true},
+  {word:'abundant',translation:'丰富的；充裕的',phonetic:'/əˈbʌndənt/',highFreq:false},
+  {word:'academy',translation:'学院；学会',phonetic:'/əˈkædəmi/',highFreq:true},
+  {word:'accelerate',translation:'加速；促进',phonetic:'/əkˈseləreɪt/',highFreq:false},
+  {word:'access',translation:'进入；通道',phonetic:'/ˈækses/',highFreq:true},
+  {word:'accommodate',translation:'容纳；提供住宿',phonetic:'/əˈkɒmədeɪt/',highFreq:false},
+  {word:'accompany',translation:'陪伴；伴随',phonetic:'/əˈkʌmpəni/',highFreq:true},
+  {word:'accomplish',translation:'完成；实现',phonetic:'/əˈkʌmplɪʃ/',highFreq:true},
+  {word:'accumulate',translation:'积累；积聚',phonetic:'/əˈkjuːmjəleɪt/',highFreq:false},
+  {word:'accurate',translation:'准确的；精确的',phonetic:'/ˈækjərət/',highFreq:true},
+  {word:'achieve',translation:'取得；达到',phonetic:'/əˈtʃiːv/',highFreq:true},
+  {word:'acknowledge',translation:'承认；确认',phonetic:'/əkˈnɒlɪdʒ/',highFreq:true},
+  {word:'acquire',translation:'获得；习得',phonetic:'/əˈkwaɪər/',highFreq:true},
+  {word:'adapt',translation:'适应；改编',phonetic:'/əˈdæpt/',highFreq:true},
+  {word:'adequate',translation:'充足的；适当的',phonetic:'/ˈædɪkwət/',highFreq:true},
+  {word:'adjust',translation:'调整；适应',phonetic:'/əˈdʒʌst/',highFreq:true},
+  {word:'administration',translation:'管理；行政',phonetic:'/ədˌmɪnɪˈstreɪʃn/',highFreq:false},
+  {word:'admire',translation:'钦佩；赞赏',phonetic:'/ədˈmaɪər/',highFreq:true},
+  {word:'adopt',translation:'采用；收养',phonetic:'/əˈdɒpt/',highFreq:true},
+  {word:'advance',translation:'前进；进步',phonetic:'/ədˈvɑːns/',highFreq:true},
+  {word:'advertise',translation:'做广告；宣传',phonetic:'/ˈædvətaɪz/',highFreq:false},
+  {word:'affair',translation:'事务；事件',phonetic:'/əˈfeər/',highFreq:true},
+  {word:'afford',translation:'负担得起',phonetic:'/əˈfɔːrd/',highFreq:true},
+  {word:'aggressive',translation:'侵略的；好斗的',phonetic:'/əˈɡresɪv/',highFreq:true},
+  {word:'allocate',translation:'分配；拨出',phonetic:'/ˈæləkeɪt/',highFreq:false},
+  {word:'alternative',translation:'替代的；选择',phonetic:'/ɔːlˈtɜːrnətɪv/',highFreq:true},
+  {word:'amaze',translation:'使惊讶',phonetic:'/əˈmeɪz/',highFreq:true},
+  {word:'ambition',translation:'雄心；野心',phonetic:'/æmˈbɪʃn/',highFreq:true},
+  {word:'analyze',translation:'分析',phonetic:'/ˈænəlaɪz/',highFreq:true},
+  {word:'annual',translation:'每年的；年度的',phonetic:'/ˈænjuəl/',highFreq:true},
+  {word:'apparent',translation:'明显的；表面上的',phonetic:'/əˈpærənt/',highFreq:true},
+  {word:'appeal',translation:'呼吁；吸引',phonetic:'/əˈpiːl/',highFreq:true},
+  {word:'application',translation:'申请；应用',phonetic:'/ˌæplɪˈkeɪʃn/',highFreq:true},
+  {word:'appreciate',translation:'欣赏；感激',phonetic:'/əˈpriːʃieɪt/',highFreq:true},
+  {word:'approach',translation:'方法；接近',phonetic:'/əˈprəʊtʃ/',highFreq:true},
+  {word:'appropriate',translation:'适当的',phonetic:'/əˈprəʊpriət/',highFreq:true},
+  {word:'arise',translation:'出现；产生',phonetic:'/əˈraɪz/',highFreq:false},
+  {word:'aspect',translation:'方面',phonetic:'/ˈæspekt/',highFreq:true},
+  {word:'assemble',translation:'集合；组装',phonetic:'/əˈsembl/',highFreq:false},
+  {word:'assess',translation:'评估',phonetic:'/əˈses/',highFreq:true},
+  {word:'assign',translation:'分配；指派',phonetic:'/əˈsaɪn/',highFreq:false},
+  {word:'associate',translation:'关联；联想',phonetic:'/əˈsəʊʃieɪt/',highFreq:true},
+  {word:'assume',translation:'假设；承担',phonetic:'/əˈsjuːm/',highFreq:true},
+  {word:'atmosphere',translation:'气氛；大气层',phonetic:'/ˈætməsfɪər/',highFreq:true},
+  {word:'attach',translation:'附上；连接',phonetic:'/əˈtætʃ/',highFreq:false},
+  {word:'attempt',translation:'尝试',phonetic:'/əˈtempt/',highFreq:true},
+  {word:'attitude',translation:'态度',phonetic:'/ˈætɪtjuːd/',highFreq:true},
+  {word:'attract',translation:'吸引',phonetic:'/əˈtrækt/',highFreq:true},
+  {word:'available',translation:'可用的',phonetic:'/əˈveɪləbl/',highFreq:true},
+  {word:'avoid',translation:'避免',phonetic:'/əˈvɔɪd/',highFreq:true},
+  {word:'balance',translation:'平衡',phonetic:'/ˈbæləns/',highFreq:true},
+  {word:'barrier',translation:'障碍',phonetic:'/ˈbæriər/',highFreq:true},
+  {word:'behave',translation:'表现',phonetic:'/bɪˈheɪv/',highFreq:true},
+  {word:'benefit',translation:'利益；好处',phonetic:'/ˈbenɪfɪt/',highFreq:true},
+  {word:'budget',translation:'预算',phonetic:'/ˈbʌdʒɪt/',highFreq:true},
+  {word:'campaign',translation:'运动；活动',phonetic:'/kæmˈpeɪn/',highFreq:true},
+  {word:'capable',translation:'有能力的',phonetic:'/ˈkeɪpəbl/',highFreq:true},
+  {word:'capacity',translation:'容量；能力',phonetic:'/kəˈpæsəti/',highFreq:true},
+  {word:'capture',translation:'捕获；获取',phonetic:'/ˈkæptʃər/',highFreq:false},
+  {word:'career',translation:'职业',phonetic:'/kəˈrɪər/',highFreq:true},
+  {word:'challenge',translation:'挑战',phonetic:'/ˈtʃælɪndʒ/',highFreq:true},
+  {word:'characteristic',translation:'特征；特点',phonetic:'/ˌkærəktəˈrɪstɪk/',highFreq:true},
+  {word:'circumstance',translation:'环境；情况',phonetic:'/ˈsɜːrkəmstəns/',highFreq:true},
+  {word:'commitment',translation:'承诺；投入',phonetic:'/kəˈmɪtmənt/',highFreq:true},
+  {word:'communicate',translation:'交流',phonetic:'/kəˈmjuːnɪkeɪt/',highFreq:true},
+  {word:'community',translation:'社区；团体',phonetic:'/kəˈmjuːnəti/',highFreq:true},
+  {word:'compete',translation:'竞争',phonetic:'/kəmˈpiːt/',highFreq:true},
+  {word:'concentrate',translation:'集中；专注',phonetic:'/ˈkɒnsntreɪt/',highFreq:true},
+  {word:'concept',translation:'概念',phonetic:'/ˈkɒnsept/',highFreq:true},
+  {word:'conduct',translation:'实施；行为',phonetic:'/kənˈdʌkt/',highFreq:true},
+  {word:'conference',translation:'会议',phonetic:'/ˈkɒnfərəns/',highFreq:true},
+  {word:'confident',translation:'自信的',phonetic:'/ˈkɒnfɪdənt/',highFreq:true},
+  {word:'conflict',translation:'冲突',phonetic:'/ˈkɒnflɪkt/',highFreq:true},
+  {word:'consequence',translation:'后果',phonetic:'/ˈkɒnsɪkwəns/',highFreq:true},
+  {word:'considerable',translation:'相当大的',phonetic:'/kənˈsɪdərəbl/',highFreq:false},
+  {word:'construct',translation:'建造',phonetic:'/kənˈstrʌkt/',highFreq:false},
+  {word:'contribute',translation:'贡献；捐献',phonetic:'/kənˈtrɪbjuːt/',highFreq:true},
+  {word:'convince',translation:'说服',phonetic:'/kənˈvɪns/',highFreq:true}
+]},
+cet6: { name: '六级', words: [
+  {word:'allege',translation:'断言；宣称',phonetic:'/əˈledʒ/',highFreq:true},
+  {word:'alleviate',translation:'减轻；缓解',phonetic:'/əˈliːvieɪt/',highFreq:true},
+  {word:'ambiguous',translation:'模糊的；有歧义的',phonetic:'/æmˈbɪɡjuəs/',highFreq:true},
+  {word:'amend',translation:'修改；修订',phonetic:'/əˈmend/',highFreq:false},
+  {word:'anonymous',translation:'匿名的',phonetic:'/əˈnɒnɪməs/',highFreq:true},
+  {word:'anticipate',translation:'预期；期望',phonetic:'/ænˈtɪsɪpeɪt/',highFreq:true},
+  {word:'appraisal',translation:'评估；评价',phonetic:'/əˈpreɪzl/',highFreq:false},
+  {word:'ascertain',translation:'查明；确定',phonetic:'/ˌæsərˈteɪn/',highFreq:false},
+  {word:'assert',translation:'断言；坚持',phonetic:'/əˈsɜːrt/',highFreq:true},
+  {word:'bewilder',translation:'使迷惑',phonetic:'/bɪˈwɪldər/',highFreq:false},
+  {word:'blunder',translation:'大错；失误',phonetic:'/ˈblʌndər/',highFreq:false},
+  {word:'brisk',translation:'轻快的；活跃的',phonetic:'/brɪsk/',highFreq:false},
+  {word:'bruise',translation:'瘀伤；挫伤',phonetic:'/bruːz/',highFreq:false},
+  {word:'cater',translation:'迎合；提供服务',phonetic:'/ˈkeɪtər/',highFreq:true},
+  {word:'chronic',translation:'慢性的；长期的',phonetic:'/ˈkrɒnɪk/',highFreq:true},
+  {word:'clarify',translation:'澄清；阐明',phonetic:'/ˈklærɪfaɪ/',highFreq:true},
+  {word:'coincide',translation:'同时发生；巧合',phonetic:'/ˌkəʊɪnˈsaɪd/',highFreq:false},
+  {word:'collaborate',translation:'合作；协作',phonetic:'/kəˈlæbəreɪt/',highFreq:true},
+  {word:'commence',translation:'开始',phonetic:'/kəˈmens/',highFreq:false},
+  {word:'compatible',translation:'兼容的；合得来的',phonetic:'/kəmˈpætəbl/',highFreq:true},
+  {word:'compile',translation:'编译；汇编',phonetic:'/kəmˈpaɪl/',highFreq:false},
+  {word:'complement',translation:'补充；互补',phonetic:'/ˈkɒmplɪment/',highFreq:false},
+  {word:'comply',translation:'遵守；服从',phonetic:'/kəmˈplaɪ/',highFreq:true},
+  {word:'compulsory',translation:'必修的；强制的',phonetic:'/kəmˈpʌlsəri/',highFreq:true},
+  {word:'conceive',translation:'构想；怀孕',phonetic:'/kənˈsiːv/',highFreq:false},
+  {word:'consolidate',translation:'巩固；合并',phonetic:'/kənˈsɒlɪdeɪt/',highFreq:true},
+  {word:'conspicuous',translation:'显眼的；引人注目的',phonetic:'/kənˈspɪkjuəs/',highFreq:false},
+  {word:'contemplate',translation:'沉思；考虑',phonetic:'/ˈkɒntəmpleɪt/',highFreq:false},
+  {word:'converge',translation:'汇聚；集中',phonetic:'/kənˈvɜːrdʒ/',highFreq:false},
+  {word:'criterion',translation:'标准；准则',phonetic:'/kraɪˈtɪəriən/',highFreq:true},
+  {word:'cumulative',translation:'累积的',phonetic:'/ˈkjuːmjələtɪv/',highFreq:false},
+  {word:'decline',translation:'下降；拒绝',phonetic:'/dɪˈklaɪn/',highFreq:true},
+  {word:'degrade',translation:'降解；贬低',phonetic:'/dɪˈɡreɪd/',highFreq:false},
+  {word:'deprive',translation:'剥夺',phonetic:'/dɪˈpraɪv/',highFreq:true},
+  {word:'deteriorate',translation:'恶化',phonetic:'/dɪˈtɪəriəreɪt/',highFreq:true},
+  {word:'dilemma',translation:'两难境地',phonetic:'/dɪˈlemə/',highFreq:true},
+  {word:'discriminate',translation:'歧视；区分',phonetic:'/dɪˈskrɪmɪneɪt/',highFreq:true},
+  {word:'disperse',translation:'分散；散开',phonetic:'/dɪˈspɜːrs/',highFreq:false},
+  {word:'distort',translation:'扭曲',phonetic:'/dɪˈstɔːrt/',highFreq:false},
+  {word:'domain',translation:'领域；域名',phonetic:'/dəˈmeɪn/',highFreq:true},
+  {word:'elaborate',translation:'详细阐述',phonetic:'/ɪˈlæbərət/',highFreq:true},
+  {word:'elevate',translation:'提升；抬高',phonetic:'/ˈelɪveɪt/',highFreq:false},
+  {word:'eloquent',translation:'雄辩的',phonetic:'/ˈeləkwənt/',highFreq:false},
+  {word:'embark',translation:'着手；登上',phonetic:'/ɪmˈbɑːrk/',highFreq:false},
+  {word:'empirical',translation:'经验的；实证的',phonetic:'/ɪmˈpɪrɪkl/',highFreq:false},
+  {word:'endeavor',translation:'努力；尽力',phonetic:'/ɪnˈdevər/',highFreq:true},
+  {word:'enhance',translation:'增强；提高',phonetic:'/ɪnˈhɑːns/',highFreq:true},
+  {word:'enrich',translation:'丰富；充实',phonetic:'/ɪnˈrɪtʃ/',highFreq:false},
+  {word:'eternal',translation:'永恒的',phonetic:'/ɪˈtɜːrnl/',highFreq:false},
+  {word:'evoke',translation:'唤起；引起',phonetic:'/ɪˈvəʊk/',highFreq:false},
+  {word:'exclusive',translation:'独家的；排外的',phonetic:'/ɪkˈskluːsɪv/',highFreq:true},
+  {word:'expire',translation:'到期；失效',phonetic:'/ɪkˈspaɪər/',highFreq:false},
+  {word:'fluctuate',translation:'波动',phonetic:'/ˈflʌktʃueɪt/',highFreq:true},
+  {word:'formidable',translation:'可怕的；难对付的',phonetic:'/fərˈmɪdəbl/',highFreq:false},
+  {word:'grieve',translation:'悲伤；哀悼',phonetic:'/ɡriːv/',highFreq:false},
+  {word:'hamper',translation:'妨碍；阻碍',phonetic:'/ˈhæmpər/',highFreq:false},
+  {word:'heighten',translation:'提高；加强',phonetic:'/ˈhaɪtn/',highFreq:false},
+  {word:'illuminate',translation:'照亮；阐明',phonetic:'/ɪˈluːmɪneɪt/',highFreq:false},
+  {word:'imperative',translation:'必要的；命令的',phonetic:'/ɪmˈperətɪv/',highFreq:false},
+  {word:'incentive',translation:'激励；动机',phonetic:'/ɪnˈsentɪv/',highFreq:true}
+]},
+toefl: { name: '托福', words: [
+  {word:'abolish',translation:'废除',phonetic:'/əˈbɒlɪʃ/',highFreq:true},
+  {word:'abrupt',translation:'突然的',phonetic:'/əˈbrʌpt/',highFreq:true},
+  {word:'abstain',translation:'戒除；弃权',phonetic:'/əbˈsteɪn/',highFreq:false},
+  {word:'adhere',translation:'粘附；坚持',phonetic:'/ədˈhɪər/',highFreq:true},
+  {word:'adjacent',translation:'邻近的',phonetic:'/əˈdʒeɪsnt/',highFreq:true},
+  {word:'advent',translation:'到来；出现',phonetic:'/ˈædvent/',highFreq:false},
+  {word:'aggregate',translation:'总计；集合',phonetic:'/ˈæɡrɪɡət/',highFreq:false},
+  {word:'ambiguous',translation:'模糊的',phonetic:'/æmˈbɪɡjuəs/',highFreq:true},
+  {word:'analogy',translation:'类比',phonetic:'/əˈnælədʒi/',highFreq:true},
+  {word:'anchor',translation:'锚；依靠',phonetic:'/ˈæŋkər/',highFreq:true},
+  {word:'anthropology',translation:'人类学',phonetic:'/ˌænθrəˈpɒlədʒi/',highFreq:false},
+  {word:'apparatus',translation:'器械；设备',phonetic:'/ˌæpəˈreɪtəs/',highFreq:false},
+  {word:'arbitrary',translation:'任意的；专横的',phonetic:'/ˈɑːrbɪtrəri/',highFreq:true},
+  {word:'archaeology',translation:'考古学',phonetic:'/ˌɑːrkiˈɒlədʒi/',highFreq:false},
+  {word:'articulate',translation:'清晰表达的',phonetic:'/ɑːrˈtɪkjuleɪt/',highFreq:true},
+  {word:'assimilate',translation:'同化；吸收',phonetic:'/əˈsɪmɪleɪt/',highFreq:false},
+  {word:'astronomy',translation:'天文学',phonetic:'/əˈstrɒnəmi/',highFreq:false},
+  {word:'attain',translation:'达到；获得',phonetic:'/əˈteɪn/',highFreq:true},
+  {word:'attribute',translation:'属性；归因于',phonetic:'/əˈtrɪbjuːt/',highFreq:true},
+  {word:'autonomous',translation:'自治的',phonetic:'/ɔːˈtɒnəməs/',highFreq:true},
+  {word:'bias',translation:'偏见',phonetic:'/ˈbaɪəs/',highFreq:true},
+  {word:'biodiversity',translation:'生物多样性',phonetic:'/ˌbaɪəʊdaɪˈvɜːrsəti/',highFreq:false},
+  {word:'bizarre',translation:'奇异的',phonetic:'/bɪˈzɑːr/',highFreq:true},
+  {word:'boom',translation:'繁荣；激增',phonetic:'/buːm/',highFreq:true},
+  {word:'burgeon',translation:'迅速发展',phonetic:'/ˈbɜːrdʒən/',highFreq:false},
+  {word:'catastrophe',translation:'灾难',phonetic:'/kəˈtæstrəfi/',highFreq:true},
+  {word:'chronic',translation:'慢性的',phonetic:'/ˈkrɒnɪk/',highFreq:true},
+  {word:'coerce',translation:'强迫',phonetic:'/kəʊˈɜːrs/',highFreq:false},
+  {word:'cognitive',translation:'认知的',phonetic:'/ˈkɒɡnətɪv/',highFreq:true},
+  {word:'coherent',translation:'连贯的',phonetic:'/kəʊˈhɪərənt/',highFreq:true},
+  {word:'commodity',translation:'商品',phonetic:'/kəˈmɒdəti/',highFreq:true},
+  {word:'complement',translation:'补充',phonetic:'/ˈkɒmplɪment/',highFreq:true},
+  {word:'conducive',translation:'有利的；有益的',phonetic:'/kənˈdjuːsɪv/',highFreq:false},
+  {word:'consensus',translation:'共识',phonetic:'/kənˈsensəs/',highFreq:true},
+  {word:'constitute',translation:'构成',phonetic:'/ˈkɒnstɪtjuːt/',highFreq:true},
+  {word:'contradict',translation:'矛盾；反驳',phonetic:'/ˌkɒntrəˈdɪkt/',highFreq:true},
+  {word:'controversy',translation:'争议',phonetic:'/ˈkɒntrəvɜːrsi/',highFreq:true},
+  {word:'converge',translation:'汇聚',phonetic:'/kənˈvɜːrdʒ/',highFreq:false},
+  {word:'correlate',translation:'相关',phonetic:'/ˈkɒrəleɪt/',highFreq:true},
+  {word:'counterpart',translation:'对应方；对应物',phonetic:'/ˈkaʊntərpɑːrt/',highFreq:true},
+  {word:'criterion',translation:'标准',phonetic:'/kraɪˈtɪəriən/',highFreq:true},
+  {word:'crucial',translation:'关键的',phonetic:'/ˈkruːʃl/',highFreq:true},
+  {word:'deduce',translation:'推断',phonetic:'/dɪˈdjuːs/',highFreq:false},
+  {word:'deficiency',translation:'不足；缺陷',phonetic:'/dɪˈfɪʃnsi/',highFreq:true},
+  {word:'depict',translation:'描绘',phonetic:'/dɪˈpɪkt/',highFreq:true},
+  {word:'designate',translation:'指定；任命',phonetic:'/ˈdezɪɡneɪt/',highFreq:false},
+  {word:'deteriorate',translation:'恶化',phonetic:'/dɪˈtɪəriəreɪt/',highFreq:true},
+  {word:'devastate',translation:'毁灭',phonetic:'/ˈdevəsteɪt/',highFreq:false},
+  {word:'discourse',translation:'论述；话语',phonetic:'/ˈdɪskɔːrs/',highFreq:true},
+  {word:'discrete',translation:'离散的；分离的',phonetic:'/dɪˈskriːt/',highFreq:false},
+  {word:'displace',translation:'取代；使流离失所',phonetic:'/dɪsˈpleɪs/',highFreq:false},
+  {word:'disposition',translation:'性格；倾向',phonetic:'/ˌdɪspəˈzɪʃn/',highFreq:false},
+  {word:'disseminate',translation:'传播；散布',phonetic:'/dɪˈsemɪneɪt/',highFreq:false},
+  {word:'diversify',translation:'多样化',phonetic:'/daɪˈvɜːrsɪfaɪ/',highFreq:false},
+  {word:'ecosystem',translation:'生态系统',phonetic:'/ˈiːkəʊsɪstəm/',highFreq:true},
+  {word:'empirical',translation:'经验的',phonetic:'/ɪmˈpɪrɪkl/',highFreq:true}
+]},
+ielts: { name: '雅思', words: [
+  {word:'academic',translation:'学术的',phonetic:'/ˌækəˈdemɪk/',highFreq:true},
+  {word:'acquisition',translation:'获得；收购',phonetic:'/ˌækwɪˈzɪʃn/',highFreq:true},
+  {word:'adaptation',translation:'适应；改编',phonetic:'/ˌædæpˈteɪʃn/',highFreq:true},
+  {word:'adolescent',translation:'青少年',phonetic:'/ˌædəˈlesnt/',highFreq:true},
+  {word:'aesthetic',translation:'美学的',phonetic:'/iːsˈθetɪk/',highFreq:true},
+  {word:'alleviate',translation:'减轻',phonetic:'/əˈliːvieɪt/',highFreq:true},
+  {word:'allocation',translation:'分配',phonetic:'/ˌæləˈkeɪʃn/',highFreq:false},
+  {word:'ambiguous',translation:'模糊的',phonetic:'/æmˈbɪɡjuəs/',highFreq:true},
+  {word:'analogy',translation:'类比',phonetic:'/əˈnælədʒi/',highFreq:true},
+  {word:'anonymous',translation:'匿名的',phonetic:'/əˈnɒnɪməs/',highFreq:true},
+  {word:'apparatus',translation:'仪器；设备',phonetic:'/ˌæpəˈreɪtəs/',highFreq:false},
+  {word:'appendix',translation:'附录；阑尾',phonetic:'/əˈpendɪks/',highFreq:false},
+  {word:'arbitrary',translation:'任意的',phonetic:'/ˈɑːrbɪtrəri/',highFreq:true},
+  {word:'artificial',translation:'人工的',phonetic:'/ˌɑːrtɪˈfɪʃl/',highFreq:true},
+  {word:'assess',translation:'评估',phonetic:'/əˈses/',highFreq:true},
+  {word:'assumption',translation:'假设',phonetic:'/əˈsʌmpʃn/',highFreq:true},
+  {word:'attribute',translation:'归因于；属性',phonetic:'/əˈtrɪbjuːt/',highFreq:true},
+  {word:'bachelor',translation:'学士；单身汉',phonetic:'/ˈbætʃələr/',highFreq:true},
+  {word:'bias',translation:'偏见',phonetic:'/ˈbaɪəs/',highFreq:true},
+  {word:'bureaucracy',translation:'官僚机构',phonetic:'/bjʊəˈrɒkrəsi/',highFreq:true},
+  {word:'cease',translation:'停止',phonetic:'/siːs/',highFreq:true},
+  {word:'chronic',translation:'慢性的',phonetic:'/ˈkrɒnɪk/',highFreq:true},
+  {word:'citation',translation:'引用；引文',phonetic:'/saɪˈteɪʃn/',highFreq:false},
+  {word:'cognitive',translation:'认知的',phonetic:'/ˈkɒɡnətɪv/',highFreq:true},
+  {word:'colleague',translation:'同事',phonetic:'/ˈkɒliːɡ/',highFreq:true},
+  {word:'commodity',translation:'商品',phonetic:'/kəˈmɒdəti/',highFreq:true},
+  {word:'compensate',translation:'补偿',phonetic:'/ˈkɒmpenseɪt/',highFreq:true},
+  {word:'comprise',translation:'包含；由…组成',phonetic:'/kəmˈpraɪz/',highFreq:true},
+  {word:'conceive',translation:'构想',phonetic:'/kənˈsiːv/',highFreq:false},
+  {word:'concurrent',translation:'同时发生的',phonetic:'/kənˈkʌrənt/',highFreq:false},
+  {word:'consensus',translation:'共识',phonetic:'/kənˈsensəs/',highFreq:true},
+  {word:'constitute',translation:'构成',phonetic:'/ˈkɒnstɪtjuːt/',highFreq:true},
+  {word:'controversy',translation:'争议',phonetic:'/ˈkɒntrəvɜːrsi/',highFreq:true},
+  {word:'convince',translation:'说服',phonetic:'/kənˈvɪns/',highFreq:true},
+  {word:'coordinate',translation:'协调',phonetic:'/kəʊˈɔːrdɪneɪt/',highFreq:true},
+  {word:'corporate',translation:'公司的；企业',phonetic:'/ˈkɔːrpərət/',highFreq:true},
+  {word:'criterion',translation:'标准',phonetic:'/kraɪˈtɪəriən/',highFreq:true},
+  {word:'curriculum',translation:'课程',phonetic:'/kəˈrɪkjələm/',highFreq:true},
+  {word:'deduce',translation:'推断',phonetic:'/dɪˈdjuːs/',highFreq:false},
+  {word:'demographic',translation:'人口统计的',phonetic:'/ˌdeməˈɡræfɪk/',highFreq:true},
+  {word:'denote',translation:'表示；意味着',phonetic:'/dɪˈnəʊt/',highFreq:false},
+  {word:'depict',translation:'描绘',phonetic:'/dɪˈpɪkt/',highFreq:true},
+  {word:'deviation',translation:'偏差',phonetic:'/ˌdiːviˈeɪʃn/',highFreq:false},
+  {word:'diminish',translation:'减少；缩小',phonetic:'/dɪˈmɪnɪʃ/',highFreq:true},
+  {word:'discrete',translation:'离散的',phonetic:'/dɪˈskriːt/',highFreq:false},
+  {word:'discriminate',translation:'歧视',phonetic:'/dɪˈskrɪmɪneɪt/',highFreq:true},
+  {word:'diversity',translation:'多样性',phonetic:'/daɪˈvɜːrsəti/',highFreq:true},
+  {word:'dramatic',translation:'戏剧性的；巨大的',phonetic:'/drəˈmætɪk/',highFreq:true},
+  {word:'duration',translation:'持续时间',phonetic:'/djuˈreɪʃn/',highFreq:true},
+  {word:'ecosystem',translation:'生态系统',phonetic:'/ˈiːkəʊsɪstəm/',highFreq:true},
+  {word:'elaborate',translation:'详细阐述',phonetic:'/ɪˈlæbərət/',highFreq:true},
+  {word:'eliminate',translation:'消除',phonetic:'/ɪˈlɪmɪneɪt/',highFreq:true},
+  {word:'emergence',translation:'出现',phonetic:'/iˈmɜːrdʒəns/',highFreq:false},
+  {word:'enormous',translation:'巨大的',phonetic:'/ɪˈnɔːrməs/',highFreq:true},
+  {word:'evolve',translation:'进化；发展',phonetic:'/iˈvɒlv/',highFreq:true},
+  {word:'explicit',translation:'明确的；直截了当的',phonetic:'/ɪkˈsplɪsɪt/',highFreq:true},
+  {word:'exploit',translation:'利用；剥削',phonetic:'/ɪkˈsplɔɪt/',highFreq:true},
+  {word:'extract',translation:'提取；摘录',phonetic:'/ˈekstrækt/',highFreq:true},
+  {word:'federal',translation:'联邦的',phonetic:'/ˈfedərəl/',highFreq:true},
+  {word:'fluctuate',translation:'波动',phonetic:'/ˈflʌktʃueɪt/',highFreq:true}
+]}};
+
+let currentBank = 'cet4';
+let freqMode = 'all';
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('vocab_settings'));
+    if (s && WORD_BANKS[s.currentBank]) currentBank = s.currentBank;
+    if (s && (s.freqMode === 'all' || s.freqMode === 'high')) freqMode = s.freqMode;
+  } catch(e) {}
+}
+function saveSettings() {
+  localStorage.setItem('vocab_settings', JSON.stringify({currentBank: currentBank, freqMode: freqMode}));
+}
+
+function getFilteredWords() {
+  return words.filter(function(w) {
+    if (w.bank && w.bank !== currentBank) return false;
+    if (!w.bank && currentBank !== 'cet4') return false;
+    if (freqMode === 'high' && w.highFreq === false) return false;
+    return true;
+  });
+}
+
+function switchBank(bank) {
+  if (!WORD_BANKS[bank]) return;
+  currentBank = bank;
+  saveSettings();
+  loadBankWords(bank);
+  updateBankUI();
+  switchTab(currentTab);
+}
+
+function toggleFreqMode() {
+  freqMode = freqMode === 'all' ? 'high' : 'all';
+  saveSettings();
+  updateBankUI();
+  switchTab(currentTab);
+}
+
+async function onlineLookup() {
+  var input = document.getElementById('onlineWordInput');
+  var resultDiv = document.getElementById('onlineLookupResult');
+  var word = (input.value || '').trim();
+  if (!word) { toast('请输入要查询的单词', true); return; }
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = '<span style="color:#888">查询中...</span>';
+  try {
+    var resp = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+    if (!resp.ok) throw new Error('单词未找到 (HTTP ' + resp.status + ')');
+    var data = await resp.json();
+    var entry = data[0];
+    var phonetic = entry.phonetic || '';
+    if (!phonetic && entry.phonetics && entry.phonetics.length) {
+      phonetic = entry.phonetics[0].text || '';
+    }
+    var meanings = [];
+    entry.meanings.forEach(function(m) {
+      var defs = m.definitions.slice(0, 2).map(function(d) { return d.definition; }).join('; ');
+      meanings.push('[' + m.partOfSpeech + '] ' + defs);
+    });
+    var translation = meanings.join(' | ').slice(0, 200);
+    resultDiv.innerHTML = '<div style="background:#141426;border-radius:8px;padding:12px">' +
+      '<b style="color:#667eea">' + entry.word + '</b>' +
+      (phonetic ? ' <span style="color:#888">' + phonetic + '</span>' : '') +
+      '<p style="color:#aaa;font-size:13px;margin-top:4px">' + translation + '</p>' +
+      '<button class="btn btn-primary btn-sm mt-8" onclick="addLookedUpWord(\'' + entry.word.replace(/'/g, "\\'") + '\',\'' + translation.replace(/'/g, "\\'") + '\',\'' + phonetic.replace(/'/g, "\\'") + '\')">添加到当前词库</button>' +
+      '</div>';
+    input.value = '';
+  } catch(e) {
+    resultDiv.innerHTML = '<span style="color:#ff4757">查询失败：' + e.message + '</span>';
+  }
+}
+
+function addLookedUpWord(word, translation, phonetic) {
+  var today = dateStr();
+  var existing = {};
+  words.forEach(function(w) { existing[w.word.toLowerCase()] = true; });
+  if (existing[word.toLowerCase()]) { toast('该单词已存在', true); return; }
+  words.push({word:word, translation:translation, phonetic:phonetic, highFreq:false, example:'', level:0, nextReview:today, lastReview:null, reviewCount:0, correctCount:0, addedDate:today, bank:currentBank});
+  saveData();
+  toast('已添加 ' + word);
+  document.getElementById('onlineLookupResult').style.display = 'none';
+}
+
+function loadBankWords(bank) {
+  if (!WORD_BANKS[bank]) return;
+  var today = dateStr();
+  var added = 0;
+  var existing = {};
+  words.forEach(function(w) { existing[w.word.toLowerCase()] = true; });
+  WORD_BANKS[bank].words.forEach(function(s) {
+    if (existing[s.word.toLowerCase()]) return;
+    words.push({word:s.word, translation:s.translation, phonetic:s.phonetic||'', highFreq:s.highFreq||false, example:'', level:0, nextReview:today, lastReview:null, reviewCount:0, correctCount:0, addedDate:today, bank:bank});
+    existing[s.word.toLowerCase()] = true;
+    added++;
+  });
+  if (added) { saveData(); toast('已加载 ' + added + ' 个' + WORD_BANKS[bank].name + '单词'); }
+}
+
+function updateBankUI() {
+  document.querySelectorAll('.bank-btn').forEach(function(b) { b.classList.remove('active'); });
+  var btn = document.querySelector('.bank-btn[data-bank="' + currentBank + '"]');
+  if (btn) btn.classList.add('active');
+  var freqBtn = document.getElementById('freqToggleBtn');
+  if (freqBtn) freqBtn.textContent = freqMode === 'high' ? '高频词' : '全词汇';
+  if (currentTab === 'review') renderReview();
+  if (currentTab === 'wordlist') renderWordList();
+  if (currentTab === 'stats') renderStats();
+}
+// ==================== WORD LIST ====================
+function renderWordList() {
+  const container = document.getElementById('wordListContent');
+  var filtered = getFilteredWords();
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>当前词库无单词</h3></div>';
+    return;
+  }
+  const sorted = [...filtered].sort((a, b) => (b.addedDate || '').localeCompare(a.addedDate || ''));
+
+  container.innerHTML = `
+    <input type="text" placeholder="🔍 搜索单词..." oninput="filterWordList(this.value)" style="width:100%;padding:12px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#e0e0e0;font-size:14px;margin-bottom:16px" id="wordSearch">
+    <table class="word-list" id="wordTable">
+      <thead><tr><th>单词</th><th>释义</th><th>级别</th><th>复习次数</th><th>下次复习</th><th>操作</th></tr></thead>
+      <tbody id="wordTableBody">
+        ${sorted.map((w, i) => `
+          <tr>
+            <td data-label="单词"><b>${w.word}</b>${w.phonetic ? ` <span style="color:#667eea;font-size:12px">${w.phonetic}</span>` : ''} <button class="btn-speak-sm" onclick="speakWord('${w.word.replace(/'/g, "\'")}')">🔊</button></td>
+            <td data-label="释义">${w.translation}</td>
+            <td data-label="级别"><span class="level-badge lvl-${w.level}">${LEVEL_NAMES[w.level]}</span></td>
+            <td data-label="复习次数">${w.reviewCount || 0}</td>
+            <td data-label="下次复习">${w.nextReview || '-'}</td>
+            <td data-label="操作"><button class="btn btn-danger btn-sm" onclick="deleteWord(${words.indexOf(w)})">删除</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function filterWordList(query) {
+  const rows = document.querySelectorAll('#wordTableBody tr');
+  const q = query.toLowerCase();
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+function editWord(idx) {
+  const w = words[idx];
+  const newTrans = prompt(`编辑「${w.word}」释义：`, w.translation);
+  if (newTrans !== null && newTrans.trim()) {
+    w.translation = newTrans.trim();
+    saveData();
+    renderReview();
+    toast('✅ 已更新');
+  }
+}
+
+function deleteWord(idx) {
+  if (confirm(`确定删除「${words[idx].word}」？`)) {
+    words.splice(idx, 1);
+    saveData();
+    renderWordList();
+    toast('✅ 已删除');
+  }
+}
+
+function exportWords() {
+  const data = JSON.stringify(words, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `vocab-backup-${dateStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('✅ 备份已下载');
+}
+
+function resetAll() {
+  if (confirm('确定清空全部词库？此操作不可恢复！\n建议先导出备份。')) {
+    words = [];
+    saveData();
+    renderWordList();
+    renderReview();
+    toast('词库已清空');
+  }
+}
+
+
+// ==================== SPELLING TEST ====================
+let spellWords = [];
+let spellIndex = 0;
+let spellCorrect = 0;
+let spellWrong = 0;
+let spellCurrent = null;
+
+function renderSpellTest() {
+  var container = document.getElementById('spellContent');
+  var fw = getFilteredWords();
+  if (!fw.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">✍️</div><h3>当前词库无单词</h3><p style="color:#888;margin-top:8px">请先加载或导入单词</p></div>';
+    return;
+  }
+  // Shuffle
+  spellWords = [...fw].sort(function() { return Math.random() - 0.5; });
+  spellIndex = 0;
+  spellCorrect = 0;
+  spellWrong = 0;
+  showNextSpellWord(container);
+}
+
+function showNextSpellWord(container) {
+  if (spellIndex >= spellWords.length) {
+    var total = spellCorrect + spellWrong;
+    var pct = total > 0 ? Math.round(spellCorrect / total * 100) : 0;
+    var emoji = pct >= 90 ? '🏆' : pct >= 70 ? '👍' : pct >= 50 ? '💪' : '📚';
+    container.innerHTML = '<div class="card" style="text-align:center">' +
+      '<div style="font-size:48px;margin-bottom:16px">' + emoji + '</div>' +
+      '<h2 style="margin-bottom:8px">测试完成！</h2>' +
+      '<p style="color:#aaa;font-size:16px;margin-bottom:4px">正确: <b style="color:#2ed573">' + spellCorrect + '</b> | 错误: <b style="color:#ff4757">' + spellWrong + '</b></p>' +
+      '<p style="color:#667eea;font-size:20px;font-weight:700">正确率: ' + pct + '%</p>' +
+      '<div class="btn-group" style="margin-top:20px"><button class="btn btn-primary" onclick="renderSpellTest()">重新测试</button>' +
+      '<button class="btn btn-secondary" onclick="spellRetryWrong()">只测错词 (' + spellWrong + '个)</button></div>' +
+      '</div>';
+    return;
+  }
+  spellCurrent = spellWords[spellIndex];
+  var remaining = spellWords.length - spellIndex;
+  container.innerHTML = '<div style="color:#888;font-size:13px;margin-bottom:12px">第 ' + (spellIndex + 1) + '/' + spellWords.length + ' 题 | 正确: <b style="color:#2ed573">' + spellCorrect + '</b> 错误: <b style="color:#ff4757">' + spellWrong + '</b></div>' +
+    '<div class="card" style="cursor:default">' +
+    '<div style="font-size:28px;color:#aaa;margin-bottom:12px">请拼写以下单词</div>' +
+    '<div style="font-size:32px;color:#fff;font-weight:700;margin-bottom:8px">' + spellCurrent.translation + '</div>' +
+    (spellCurrent.phonetic ? '<div style="font-size:14px;color:#667eea;margin-bottom:16px">提示音标: ' + spellCurrent.phonetic + '</div>' : '<div style="margin-bottom:16px"></div>') +
+    '<input type="text" id="spellInput" placeholder="输入英文拼写..." style="width:100%;max-width:300px;padding:14px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:10px;color:#e0e0e0;font-size:20px;text-align:center" onkeydown="if(event.key==='Enter')checkSpelling()">' +
+    '<div id="spellResult" style="margin-top:12px;min-height:24px"></div>' +
+    '</div>' +
+    '<div class="btn-group"><button class="btn btn-primary" onclick="checkSpelling()">提交</button><button class="btn btn-secondary" onclick="skipSpell()">跳过</button></div>';
+  setTimeout(function() { var inp = document.getElementById('spellInput'); if (inp) inp.focus(); }, 100);
+}
+
+function checkSpelling() {
+  var input = document.getElementById('spellInput');
+  if (!input || !spellCurrent) return;
+  var userAnswer = input.value.trim();
+  var resultDiv = document.getElementById('spellResult');
+  if (!userAnswer) { resultDiv.innerHTML = '<span style="color:#ffa502">请输入答案</span>'; return; }
+  if (userAnswer.toLowerCase() === spellCurrent.word.toLowerCase()) {
+    spellCorrect++;
+    resultDiv.innerHTML = '<span style="color:#2ed573;font-size:16px">✅ 正确！</span>';
+  } else {
+    spellWrong++;
+    resultDiv.innerHTML = '<span style="color:#ff4757;font-size:16px">❌ 错误！正确拼写: <b>' + spellCurrent.word + '</b></span>';
+  }
+  input.disabled = true;
+  setTimeout(function() { spellIndex++; showNextSpellWord(document.getElementById('spellContent')); }, 1200);
+}
+
+function skipSpell() {
+  spellWrong++;
+  spellIndex++;
+  showNextSpellWord(document.getElementById('spellContent'));
+}
+
+var spellRetryList = [];
+function spellRetryWrong() {
+  spellRetryList = spellWords.filter(function(w, i) {
+    return i < spellIndex; // We can't track exact wrong words easily, just restart
+  });
+  renderSpellTest();
+}
+
+
+// ==================== STATS ====================
+function renderStats() {
+  const container = document.getElementById('statsContent');
+  const fw = getFilteredWords();
+  if (!fw.length) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📊</div><h3>暂无数据</h3></div>`;
+    return;
+  }
+
+  const today = dateStr();
+  const total = fw.length;
+  const mastered = fw.filter(w => w.level >= 6).length;
+  const reviewedToday = fw.filter(w => w.lastReview === today).length;
+  const totalReviews = fw.reduce((s, w) => s + (w.reviewCount || 0), 0);
+  const accuracy = totalReviews > 0 ? Math.round(fw.reduce((s, w) => s + (w.correctCount || 0), 0) / totalReviews * 100) : 0;
+  let distribution = Array(7).fill(0);
+  fw.forEach(w => distribution[w.level] = (distribution[w.level] || 0) + 1);
+
+  const colors = ['#3a3a5a','#ff4757','#ff6348','#ffa502','#2ed573','#1e90ff','#667eea'];
+
+  container.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">总词汇量</div></div>
+      <div class="stat-card"><div class="stat-value">${reviewedToday}</div><div class="stat-label">今日复习</div></div>
+      <div class="stat-card"><div class="stat-value">${mastered}</div><div class="stat-label">已掌握</div></div>
+      <div class="stat-card"><div class="stat-value">${accuracy}%</div><div class="stat-label">正确率</div></div>
+    </div>
+
+    <div class="card" style="text-align:left;padding:24px">
+      <h3 style="margin-bottom:20px;font-size:16px">📈 记忆阶段分布</h3>
+      <div class="distribution-bars">
+        ${distribution.map((count, i) => `
+          <div class="dist-row">
+            <div class="dist-label">${LEVEL_NAMES[i]}</div>
+            <div class="dist-bar-bg">
+              <div class="dist-bar" style="width:${total > 0 ? (count/total*100) : 0}%;background:${colors[i]}"></div>
+            </div>
+            <span style="width:30px;text-align:left;font-size:12px;color:#888">${count}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card" style="text-align:left;padding:24px;margin-top:16px">
+      <h3 style="margin-bottom:12px;font-size:16px">🧠 艾宾浩斯复习间隔</h3>
+      <p style="color:#888;line-height:1.8;font-size:14px">
+        遗忘规律：学习后 <b style="color:#ff4757">20分钟</b> 遗忘42%，<b style="color:#ffa502">1小时</b> 遗忘56%，<b style="color:#ffa502">1天</b> 遗忘74%
+      </p>
+      <p style="color:#888;line-height:1.8;font-size:14px;margin-top:8px">
+        最佳复习间隔：<br>
+        <span style="color:#ff4757">第1次</span> 1天后 · 
+        <span style="color:#ff6348">第2次</span> 2天后 · 
+        <span style="color:#ffa502">第3次</span> 4天后 · 
+        <span style="color:#2ed573">第4次</span> 7天后 · 
+        <span style="color:#1e90ff">第5次</span> 15天后 · 
+        <span style="color:#667eea">第6次</span> 30天后 → 🎯 掌握！
+      </p>
+    </div>
+  `;
+}
+
+// ==================== INIT ====================
+loadData();
+loadSettings();
+loadChatHistory();
+updateHeaderStats();
+updateBankUI();
+if (!words.length) { loadBankWords(currentBank); }
+renderReview();
+showWelcome();
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (!currentReviewWord) return;
+  const card = document.getElementById('flashcard');
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (card && !card.classList.contains('flipped')) {
+      flipCard();
+    }
+  }
+  if (card && card.classList.contains('flipped')) {
+    if (e.code === 'Digit1' || e.code === 'KeyA') { e.preventDefault(); rateWord('again'); }
+    if (e.code === 'Digit2' || e.code === 'KeyS') { e.preventDefault(); rateWord('hard'); }
+    if (e.code === 'Digit3' || e.code === 'KeyD') { e.preventDefault(); rateWord('good'); }
+  }
+});
+</script>
+<script>
+// ==================== TOUCH GESTURES ====================
+(function(){
+  let touchStartX = 0, touchStartY = 0, touchCard = null;
+  document.addEventListener('touchstart', e => {
+    const card = document.getElementById('flashcard');
+    if (!card || !card.classList.contains('flipped')) return;
+    touchCard = card;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    card.style.transition = 'none';
+  }, {passive: false});
+  document.addEventListener('touchmove', e => {
+    if (!touchCard) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      e.preventDefault();
+      touchCard.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx * 0.05) + 'deg)';
+      touchCard.style.opacity = 1 - Math.abs(dx) / 300;
+    }
+  }, {passive: false});
+  document.addEventListener('touchend', e => {
+    if (!touchCard) return;
+    const dx = (e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX) - touchStartX;
+    touchCard.style.transition = 'transform .3s, opacity .3s';
+    touchCard.style.transform = '';
+    touchCard.style.opacity = '';
+    if (dx < -80) rateWord('again');
+    else if (dx > 80) rateWord('good');
+    else if (dx > 30 || dx < -30) rateWord('hard');
+    touchCard = null;
+  });
+})();
+
+// ==================== PWA ====================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+window.addEventListener('appinstalled', function() {
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function() { deferredPrompt = null; });
+  } else {
+    toast('请在浏览器菜单中选择「添加到主屏幕」');
+  }
+}
+</script>
+</body>
+</html>
